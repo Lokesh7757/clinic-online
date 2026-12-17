@@ -53,3 +53,4 @@ For Vercel, configure `MONGODB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, and `
 ## Scope
 
 This repository provides the architecture scaffold, collection schemas, authentication foundation, protected dashboard shell, connection/index utilities, and CI workflows. OPD feature workflows, clinic onboarding screens, Atlas/Vercel account setup, production backup policy, and final deployment remain operational or feature work for the owning team.
+# clinic-online
