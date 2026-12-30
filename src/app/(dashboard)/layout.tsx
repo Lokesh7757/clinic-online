@@ -3,7 +3,9 @@ import { auth } from "@/auth";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getAuthorizedUserContext } from "@/lib/require-user";
 
-export default async function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function DashboardLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
@@ -20,6 +22,7 @@ export default async function DashboardLayout({ children }: Readonly<{ children:
   return (
     <DashboardShell
       name={authorized.name ?? session.user.name ?? "Doctor"}
+      role={authorized.roles[0] ?? session.user.role}
       roles={authorized.roles}
       permissions={authorized.permissions}
       active={authorized.active}

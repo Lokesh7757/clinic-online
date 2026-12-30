@@ -1,0 +1,18 @@
+# Cloud Licensing Service Environment Example (NO SECRETS)
+# Separate deployment — NEVER place the private signing key in the local clinic app.
+
+NODE_ENV=production
+PORT=4100
+
+# Independent cloud database (NEVER the clinic's local SQL Server)
+LICENSING_DATABASE_URL=REPLACE_WITH_MANAGED_CLOUD_DB_URL
+
+# HTTPS public URL exposed to clinic applications
+PUBLIC_LICENSING_BASE_URL=REPLACE_WITH_HTTPS_DOMAIN
+
+# Ed25519 signing key (store in KMS / secret manager; NEVER commit to Git)
+LICENSING_ED25519_PRIVATE_KEY_PEM=REPLACE_WITH_KMS_SECRET_REF
+LICENSING_ED25519_PUBLIC_KEY_PEM=REPLACE_WITH_PUBLIC_KEY_PEM
+
+# Admin authentication secret (32+ random characters)
+LICENSING_ADMIN_AUTH_SECRET=REPLACE_WITH_RANDOM_SECRET

@@ -16,7 +16,9 @@
     "test:e2e": "playwright test",
     "db:create-doctor": "tsx scripts/create-doctor.ts",
     "db:indexes": "tsx scripts/create-indexes.ts",
-    "db:verify-transactions": "tsx scripts/verify-transactions.ts"
+    "db:verify-transactions": "tsx scripts/verify-transactions.ts",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:status": "tsx scripts/db-status.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

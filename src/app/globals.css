@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Noto Sans";
+  src: local("Noto Sans"), url("/fonts/NotoSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: local("Noto Sans Devanagari"), url("/fonts/NotoSansDevanagari-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Kannada";
+  src: local("Noto Sans Kannada"), url("/fonts/NotoSansKannada-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --background: #f7f8fa;
@@ -17,6 +41,11 @@
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --font-clinic: "Inter", "Noto Sans", "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Kannada", "Mangal", "Tunga", Arial, Helvetica, sans-serif;
+
+  /* Offline-first local Indic font stacks (no external CDN requests required) */
+  --font-rx-latin: "Noto Sans", "Segoe UI", Arial, sans-serif;
+  --font-rx-devanagari: "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif;
+  --font-rx-kannada: "Noto Sans Kannada", "Nirmala UI", "Tunga", sans-serif;
 }
 
 * {
@@ -66,7 +95,7 @@ textarea {
   font-family: "Noto Sans Kannada", "Nirmala UI", "Tunga", var(--font-clinic);
 }
 
-/* Centralized A4 Print Architecture (CLINIC-105) */
+/* Centralized A4 Print Architecture (CLINIC-105 + Phase 3/4/6) */
 @page {
   size: A4 portrait;
   margin: 12mm 14mm;
@@ -125,6 +154,18 @@ textarea {
     max-width: none !important;
   }
 
+  .rx-print-document,
+  .ipd-discharge-print,
+  .billing-print-document {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
@@ -135,9 +176,24 @@ textarea {
     display: table-header-group;
   }
 
+  .rx-print-row,
+  .billing-print-row,
   tr {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .rx-print-section,
+  .ipd-discharge-section {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .shadow,

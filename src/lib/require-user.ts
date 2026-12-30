@@ -10,6 +10,14 @@ import {
   type RoleCode,
 } from "@/lib/rbac";
 import { connectSQLServer } from "@/lib/sqlserver";
+import type { AuthenticatedActor, UserRole } from "@/types/phase1";
+
+export type AuthorizedActor = AuthenticatedActor & {
+  name: string | null;
+  roles: RoleCode[];
+  permissions: PermissionCode[];
+  active: boolean;
+};
 
 /**
  * Loads live Active status, assigned roles, and effective permissions from SQL Server.
@@ -102,8 +110,15 @@ export async function getAuthorizedUserContext(
   }
 }
 
+function mapLegacyRole(roles: RoleCode[], fallback?: UserRole): UserRole {
+  if (roles.includes("DOCTOR")) return "DOCTOR";
+  if (roles.includes("SUPER_ADMIN")) return "CLINIC_ADMIN";
+  if (fallback) return fallback;
+  return "RECEPTIONIST";
+}
+
 /** Call at every server action and route handler boundary before accessing clinic data. */
-export async function requireUser() {
+export async function requireUser(): Promise<AuthorizedActor> {
   const session = await auth();
   if (!session?.user?.id) {
     throw new AppError("Authentication required.", "UNAUTHENTICATED", 401);
@@ -113,7 +128,13 @@ export async function requireUser() {
     name: session.user.name,
   });
   return {
-    ...session.user,
+    id: context.id,
+    clinicId: session.user.clinicId || "local-clinic",
+    role: mapLegacyRole(context.roles, session.user.role),
+    status: context.active ? "ACTIVE" : "DISABLED",
+    email: context.email ?? session.user.email ?? "",
+    fullName: context.name ?? session.user.name ?? "",
+    name: context.name ?? session.user.name ?? null,
     roles: context.roles,
     permissions: context.permissions,
     active: context.active,
