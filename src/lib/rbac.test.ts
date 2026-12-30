@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { AppError } from "@/lib/errors";
 import {
   assertAnyPermission,
+  assertCanAssignRoles,
   assertCanModifyUserRoles,
   assertPermission,
+  assertRole,
   canViewNavItem,
   hasAnyPermission,
   hasPermission,
@@ -147,7 +149,7 @@ describe("RBAC permissions and guards", () => {
     }
   });
 
-  it("filters sidebar navigation items based on effective permissions", () => {
+  it("filters sidebar navigation items including nested Suite Modules based on effective permissions", () => {
     const receptionist = makeUser({ roles: ["RECEPTIONIST"] });
     const pharmacist = makeUser({ roles: ["PHARMACIST"] });
     const admin = makeUser({ roles: ["SUPER_ADMIN"] });
@@ -165,5 +167,47 @@ describe("RBAC permissions and guards", () => {
 
     expect(canViewNavItem(admin, "/settings")).toBe(true);
     expect(canViewNavItem(admin, "/unknown-route")).toBe(true);
+
+    // Nested Suite Modules filtering
+    expect(canViewNavItem(receptionist, "/ipd")).toBe(true);
+    expect(canViewNavItem(receptionist, "/audit")).toBe(false);
+    expect(canViewNavItem(receptionist, "/settings/backups")).toBe(false);
+    expect(canViewNavItem(receptionist, "/prescription-templates")).toBe(false);
+    expect(canViewNavItem(pharmacist, "/audit")).toBe(false);
+    expect(canViewNavItem(admin, "/audit")).toBe(true);
+    expect(canViewNavItem(admin, "/settings/backups")).toBe(true);
+  });
+
+  it("enforces role checks via assertRole", () => {
+    const doctor = makeUser({ id: "2", roles: ["DOCTOR"] });
+    const deactivated = makeUser({ id: "3", active: false, roles: ["DOCTOR"] });
+
+    expect(() => assertRole(doctor, "DOCTOR")).not.toThrow();
+    expect(() => assertRole(doctor, ["RECEPTIONIST", "DOCTOR"])).not.toThrow();
+    expect(() => assertRole(null, "DOCTOR")).toThrow(expect.objectContaining({ status: 401 }));
+    expect(() => assertRole(deactivated, "DOCTOR")).toThrow(
+      expect.objectContaining({ status: 403, code: "ACCOUNT_DEACTIVATED" }),
+    );
+    expect(() => assertRole(doctor, "SUPER_ADMIN")).toThrow(
+      expect.objectContaining({ status: 403, code: "FORBIDDEN" }),
+    );
+  });
+
+  it("blocks non-SUPER_ADMIN privilege escalation when assigning roles", () => {
+    const superAdmin = makeUser({ id: "1", roles: ["SUPER_ADMIN"] });
+    const delegatedAdmin = makeUser({
+      id: "2",
+      roles: ["DOCTOR"],
+      permissions: [...resolvePermissionsForRoles(["DOCTOR"]), "users.manage"],
+    });
+
+    expect(() => assertCanAssignRoles(superAdmin, "3", ["SUPER_ADMIN"])).not.toThrow();
+    expect(() => assertCanAssignRoles(delegatedAdmin, "3", ["RECEPTIONIST"])).not.toThrow();
+    expect(() => assertCanAssignRoles(delegatedAdmin, "2", ["RECEPTIONIST"])).toThrow(
+      expect.objectContaining({ status: 403, code: "SELF_ROLE_CHANGE_FORBIDDEN" }),
+    );
+    expect(() => assertCanAssignRoles(delegatedAdmin, "3", ["SUPER_ADMIN"])).toThrow(
+      expect.objectContaining({ status: 403, code: "PRIVILEGE_ESCALATION_FORBIDDEN" }),
+    );
   });
 });

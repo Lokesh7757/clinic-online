@@ -179,6 +179,30 @@ export function assertAnyPermission(
 }
 
 /**
+ * Enforces that the authenticated active user holds at least one of the required roles.
+ */
+export function assertRole(
+  context: AuthorizedUserContext | null | undefined,
+  allowedRoles: RoleCode | readonly RoleCode[],
+): AuthorizedUserContext {
+  if (!context?.id) {
+    throw new AppError("Authentication required.", "UNAUTHENTICATED", 401);
+  }
+  if (!context.active) {
+    throw new AppError("Your account has been deactivated.", "ACCOUNT_DEACTIVATED", 403);
+  }
+  const allowed = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
+  if (!allowed.some((role) => context.roles.includes(role))) {
+    throw new AppError(
+      "You do not have the required role to perform this action.",
+      "FORBIDDEN",
+      403,
+    );
+  }
+  return context;
+}
+
+/**
  * Prevents self-role modification / privilege escalation.
  */
 export function assertCanModifyUserRoles(
@@ -190,6 +214,24 @@ export function assertCanModifyUserRoles(
     throw new AppError(
       "Users cannot modify their own roles or permissions.",
       "SELF_ROLE_CHANGE_FORBIDDEN",
+      403,
+    );
+  }
+}
+
+/**
+ * Prevents self-role modification and blocks non-SUPER_ADMIN actors from granting SUPER_ADMIN.
+ */
+export function assertCanAssignRoles(
+  actor: AuthorizedUserContext,
+  targetUserId: string,
+  nextRoles: readonly RoleCode[],
+): void {
+  assertCanModifyUserRoles(actor, targetUserId);
+  if (nextRoles.includes("SUPER_ADMIN") && !actor.roles.includes("SUPER_ADMIN")) {
+    throw new AppError(
+      "Only a Super Admin can assign the SUPER_ADMIN role.",
+      "PRIVILEGE_ESCALATION_FORBIDDEN",
       403,
     );
   }
@@ -207,6 +249,13 @@ export const NAV_PERMISSION_MAP: Record<string, PermissionCode> = {
   "/billing": "billing.view",
   "/reports": "reports.view",
   "/settings": "settings.manage",
+  "/ipd": "opd.view",
+  "/prescription-templates": "prescriptions.view",
+  "/settings/languages": "settings.manage",
+  "/settings/prescription": "settings.manage",
+  "/license": "settings.manage",
+  "/audit": "users.manage",
+  "/settings/backups": "settings.manage",
 };
 
 export function canViewNavItem(

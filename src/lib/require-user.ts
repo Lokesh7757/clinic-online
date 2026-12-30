@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors";
 import {
   assertAnyPermission,
   assertPermission,
+  assertRole,
   resolvePermissionsForRoles,
   type AuthorizedUserContext,
   type PermissionCode,
@@ -96,6 +97,7 @@ export async function getAuthorizedUserContext(
     // Only fall back when Migration 011 RBAC tables do not exist yet (SQL Error 208).
     const sqlErr = error as { number?: number };
     if (sqlErr?.number === 208) {
+      console.warn("[RBAC] Migration 011 tables not found (SQL 208); applying explicit IsPrimaryDoctor fallback.");
       const legacyRoles: RoleCode[] = user.IsPrimaryDoctor ? ["DOCTOR"] : [];
       return {
         id: String(user.UserId),
@@ -141,6 +143,11 @@ export async function requireUser(): Promise<AuthorizedActor> {
   };
 }
 
+/** Explicit alias matching CLINIC-102 naming for live session + active DB user checks. */
+export async function requireAuthenticatedUser(): Promise<AuthorizedActor> {
+  return requireUser();
+}
+
 /** Enforces a single server-side permission loaded live from SQL Server. */
 export async function requirePermission(permission: PermissionCode): Promise<AuthorizedUserContext> {
   const session = await auth();
@@ -167,4 +174,19 @@ export async function requireAnyPermission(
     name: session.user.name,
   });
   return assertAnyPermission(context, permissions);
+}
+
+/** Enforces that the user holds at least one required role loaded live from SQL Server. */
+export async function requireRole(
+  allowedRoles: RoleCode | readonly RoleCode[],
+): Promise<AuthorizedUserContext> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    throw new AppError("Authentication required.", "UNAUTHENTICATED", 401);
+  }
+  const context = await getAuthorizedUserContext(session.user.id, {
+    email: session.user.email,
+    name: session.user.name,
+  });
+  return assertRole(context, allowedRoles);
 }

@@ -66,6 +66,11 @@ export function DashboardShell({
       ? primaryNavigation.filter(([, href]) => canViewNavItem({ active, roles, permissions }, href))
       : primaryNavigation;
 
+  const visibleExtendedNavigation =
+    roles && permissions
+      ? extendedNavigation.filter(([, href]) => canViewNavItem({ active, roles, permissions }, href))
+      : extendedNavigation;
+
   const displayRole = role ?? roles?.[0];
 
   return (
@@ -98,17 +103,19 @@ export function DashboardShell({
               </Link>
             ))}
           </div>
-          <div className="col-span-2 hidden space-y-0.5 border-t border-slate-100 pt-2 md:block">
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Suite Modules
-            </p>
-            {extendedNavigation.map(([label, href, Icon]) => (
-              <Link key={href} href={href} className="flex min-h-[36px] items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-slate-600 transition-colors hover:bg-teal-50 hover:text-teal-800">
-                <Icon size={16} aria-hidden="true" />
-                <span className="truncate">{label}</span>
-              </Link>
-            ))}
-          </div>
+          {visibleExtendedNavigation.length > 0 && (
+            <div className="col-span-2 hidden space-y-0.5 border-t border-slate-100 pt-2 md:block">
+              <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                Suite Modules
+              </p>
+              {visibleExtendedNavigation.map(([label, href, Icon]) => (
+                <Link key={href} href={href} className="flex min-h-[36px] items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-slate-600 transition-colors hover:bg-teal-50 hover:text-teal-800">
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </nav>
         <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }} className="hidden border-t border-slate-100 p-3 md:block">
           <button type="submit" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-100">
