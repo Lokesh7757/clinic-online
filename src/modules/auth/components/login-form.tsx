@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -8,12 +9,16 @@ import { z } from "zod";
 const schema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 export function LoginForm() {
+  const router = useRouter();
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) });
 
   async function submit(values: z.infer<typeof schema>) {
     const result = await signIn("credentials", { ...values, redirect: false, redirectTo: "/dashboard" });
     if (result?.error) setError("root", { message: "Sign-in failed. Check your credentials and try again." });
-    else window.location.assign("/dashboard");
+    else {
+      router.push("/dashboard");
+      router.refresh();
+    }
   }
 
   return <form onSubmit={handleSubmit(submit)} className="mt-7 space-y-4">
